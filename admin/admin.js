@@ -13,7 +13,6 @@ const draftState = find('#draft-state');
 const nav = [...document.querySelectorAll('[data-section]')];
 const sections = {
   dashboard: ['Dashboard', 'Overview of the published admission guide.'],
-  history: ['Change history', 'Review what was published and when. Newest changes appear first.'],
   campusGuide: ['Campus trivia', 'Edit the campus trivia shown in the applicant guide.'],
   faqItems: ['FAQs', 'Manage the questions, answers and categories in the guide.'],
   statusStepDetails: ['Admission steps', 'Add steps and arrange where they appear in the applicant journey.'],
@@ -29,10 +28,6 @@ let content;
 let version;
 let availableProgramCount;
 let examVenueNames;
-let history = [];
-let historySection = '';
-let historyFrom = '';
-let historyTo = '';
 let dirty = false;
 const alsTrack = 'ALS Passer';
 
@@ -496,12 +491,12 @@ function renderDashboard() {
   const card = document.createElement('section');
   card.className = 'dashboard-programs';
   const title = document.createElement('h2');
-  title.textContent = 'Programs open to applicants';
+  title.textContent = 'Programs in the published catalog';
   const count = document.createElement('p');
   count.className = 'dashboard-count';
   count.textContent = availableProgramCount.toLocaleString();
   const detail = document.createElement('p');
-  detail.textContent = 'Each program is counted once across all published academic statuses, tracks and strands.';
+  detail.textContent = 'Applicants can choose programs assigned to their track or strand.';
   card.append(title, count, detail);
 
   const shortcuts = document.createElement('div');
@@ -511,114 +506,9 @@ function renderDashboard() {
   shortcuts.append(
     button('Manage academic statuses', () => openSection('academicStatuses'), 'secondary'),
     button('Edit track eligibility', () => openSection('tracks'), 'secondary'),
-    button('Manage programs', () => openSection('programs'), 'secondary'),
-    button('View change history', () => openSection('history'), 'secondary')
+    button('Manage programs', () => openSection('programs'), 'secondary')
   );
   fields.append(card, shortcutTitle, shortcuts);
-}
-
-function renderHistory() {
-  if (!history.length) {
-    const empty = document.createElement('p');
-    empty.className = 'panel';
-    empty.textContent = 'No published changes have been recorded yet.';
-    fields.append(empty);
-    return;
-  }
-  const availableSections = [...new Set(history.flatMap(({ groups }) => groups.map(({ section }) => section)))].sort((a, b) => a.localeCompare(b));
-  if (!availableSections.includes(historySection)) historySection = '';
-  const filters = document.createElement('div');
-  filters.className = 'history-filters';
-  const filterLabel = document.createElement('label');
-  filterLabel.textContent = 'Filter by section';
-  const filter = document.createElement('select');
-  filter.replaceChildren(new Option('All sections', ''), ...availableSections.map((section) => new Option(section, section)));
-  filter.value = historySection;
-  filterLabel.append(filter);
-  const from = historyDateField('From date', historyFrom);
-  const to = historyDateField('To date', historyTo);
-  const feedback = document.createElement('p');
-  feedback.setAttribute('role', 'status');
-  const entries = document.createElement('div');
-  entries.className = 'fields';
-  const timeZone = 'Asia/Manila';
-  const formatDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone });
-  const formatDay = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone });
-  const datedHistory = history.map((entry) => {
-    const date = new Date(entry.publishedAt);
-    const parts = Object.fromEntries(formatDay.formatToParts(date).map(({ type, value }) => [type, value]));
-    return { ...entry, date, day: parts.year + '-' + parts.month + '-' + parts.day };
-  });
-
-  function applyFilters() {
-    historySection = filter.value;
-    historyFrom = from.input.value;
-    historyTo = to.input.value;
-    entries.replaceChildren();
-    const invalid = historyFrom && historyTo && historyFrom > historyTo;
-    if (invalid) {
-      feedback.hidden = false;
-      feedback.textContent = 'From date must be on or before To date.';
-      return;
-    }
-    const matching = datedHistory.flatMap((entry) => {
-      if ((historyFrom && entry.day < historyFrom) || (historyTo && entry.day > historyTo)) return [];
-      const groups = historySection ? entry.groups.filter(({ section }) => section === historySection) : entry.groups;
-      return groups.length ? [{ ...entry, groups }] : [];
-    });
-    feedback.hidden = matching.length > 0;
-    feedback.textContent = matching.length ? '' : 'No publishes match these filters.';
-    renderHistoryEntries(entries, matching, formatDate);
-  }
-
-  for (const control of [filter, from.input, to.input]) control.addEventListener('change', applyFilters);
-  const clearDates = button('Clear dates', () => {
-    from.input.value = '';
-    to.input.value = '';
-    applyFilters();
-  }, 'secondary');
-  filters.append(filterLabel, from.label, to.label, clearDates);
-  fields.append(filters, feedback, entries);
-  applyFilters();
-}
-
-function historyDateField(title, value) {
-  const label = document.createElement('label');
-  label.textContent = title;
-  const input = document.createElement('input');
-  input.type = 'date';
-  input.value = value;
-  label.append(input);
-  return { label, input };
-}
-
-function renderHistoryEntries(container, matchingHistory, formatDate) {
-  matchingHistory.forEach(({ publishedAt, date, groups }, index) => {
-    const entry = document.createElement('details');
-    entry.className = 'history-entry';
-    entry.open = index === 0;
-    const summary = document.createElement('summary');
-    const time = document.createElement('time');
-    time.dateTime = publishedAt;
-    time.textContent = formatDate.format(date);
-    summary.append(time);
-    const sections = document.createElement('span');
-    sections.textContent = groups.map(({ section }) => section).join(' · ');
-    summary.append(sections);
-    entry.append(summary);
-    for (const { section, changes } of groups) {
-      const title = document.createElement('h2');
-      title.textContent = section;
-      const list = document.createElement('ul');
-      for (const change of changes) {
-        const row = document.createElement('li');
-        row.textContent = change;
-        list.append(row);
-      }
-      entry.append(title, list);
-    }
-    container.append(entry);
-  });
 }
 
 function editCampusGuide() {
@@ -635,7 +525,6 @@ function render(openIndex) {
   nav.forEach((item) => item.setAttribute('aria-current', String(item.dataset.section === section)));
   fields.replaceChildren();
   if (section === 'dashboard') renderDashboard();
-  if (section === 'history') renderHistory();
   if (section === 'campusGuide') editCampusGuide();
   if (section === 'faqItems') editRows(section, ['Category', 'English question', 'English answer'], 1, 'FAQ', openIndex);
   if (section === 'tracks') editRows(section, ['Name', 'Description'], 0, 'track or strand', openIndex);
@@ -658,7 +547,7 @@ function render(openIndex) {
 }
 
 async function load(secret) {
-  ({ content, version, availableProgramCount, history, examVenueNames } = await request('GET', secret));
+  ({ content, version, availableProgramCount, examVenueNames } = await request('GET', secret));
   content.faqTranslations ??= content.faqItems.map(() => null);
   markDirty(false);
   render();
@@ -717,7 +606,7 @@ publish.addEventListener('click', async () => {
       reapplicationPrograms: content.reapplicationPrograms?.filter((program) => catalog.has(program)) ?? null
     };
     const result = await request('PUT', authorization, JSON.stringify(publication));
-    ({ version, availableProgramCount, history } = result);
+    ({ version, availableProgramCount } = result);
     content = publication;
     render();
     markDirty(false);
@@ -748,10 +637,6 @@ signOut.addEventListener('click', () => {
   content = undefined;
   version = undefined;
   availableProgramCount = undefined;
-  history = [];
-  historySection = '';
-  historyFrom = '';
-  historyTo = '';
   section = 'dashboard';
   markDirty(false);
   fields.replaceChildren();

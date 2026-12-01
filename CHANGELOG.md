@@ -8,6 +8,11 @@ This project uses [Semantic Versioning](https://semver.org/):
 - **Minor** (`1.1.0`): new backward-compatible features or pages
 - **Major** (`2.0.0`): large redesigns or incompatible changes
 
+## [2.3.0] - 2026-12-01
+
+- Update the admin dashboard count when programs are added to or removed from the published catalog.
+- Remove the Change History page from the admin website.
+
 ## [2.2.0] - 2026-11-19
 
 - Remove active app installation tracking from the admin dashboard and applicant app.

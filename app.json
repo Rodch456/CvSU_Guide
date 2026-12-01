@@ -2,7 +2,7 @@
   "expo": {
     "name": "CvSU VAG",
     "slug": "cvsu-admission-guide",
-    "version": "2.2.0",
+    "version": "2.3.0",
     "orientation": "portrait",
     "icon": "./assets/AppIcon.png",
     "android": {

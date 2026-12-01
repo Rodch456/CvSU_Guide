@@ -3,7 +3,7 @@ const { createHash, timingSafeEqual } = require('node:crypto');
 const { mkdir, readFile, rename, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 const defaults = require('../src/admission-content.json');
-const { examVenueNames, getAcademicStatuses, getAdmissionStepOrder, getCampusTrivia, getExamVenueSettings, getTrackOptions, validateContent } = require('../src/content-schema');
+const { examVenueNames, getAcademicStatuses, getAdmissionStepOrder, getCampusTrivia, getExamVenueSettings, validateContent } = require('../src/content-schema');
 const { summarizeChanges } = require('./change-history');
 
 try {
@@ -27,16 +27,6 @@ const assets = {
   '/admin.css': ['admin.css', 'text/css'],
   '/logo.png': ['../assets/CvSU_Logo.png', 'image/png']
 };
-
-function countAvailablePrograms(content) {
-  const programs = new Set();
-  for (const { id } of getAcademicStatuses(content)) {
-    for (const [, , choices] of getTrackOptions(content, id)) {
-      for (const program of choices) programs.add(program);
-    }
-  }
-  return programs.size;
-}
 
 function send(res, status, detail) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -114,7 +104,7 @@ async function start() {
         if (!timingSafeEqual(digest(req.headers.authorization || ''), credential)) {
           return send(res, 401, { error: 'Enter a valid admin username and password.' });
         }
-        if (req.method === 'GET') return send(res, 200, { content: published, version, history, examVenueNames, availableProgramCount: countAvailablePrograms(published) });
+        if (req.method === 'GET') return send(res, 200, { content: published, version, history, examVenueNames, availableProgramCount: published.programs.length });
         if (writing || req.headers['if-match'] !== `"${version}"`) {
           return send(res, 409, { error: 'Another publish is in progress or the content changed. Reload the latest content before publishing.' });
         }
@@ -135,7 +125,7 @@ async function start() {
           if (error) return send(res, 400, { error });
           const groups = summarizeChanges(published, content);
           if (!groups.length) {
-            return send(res, 200, { version, history, changed: false, availableProgramCount: countAvailablePrograms(published) });
+            return send(res, 200, { version, history, changed: false, availableProgramCount: published.programs.length });
           }
           const nextHistory = [{ publishedAt: new Date().toISOString(), groups }, ...history];
           await mkdir(path.dirname(dataFile), { recursive: true });
@@ -146,7 +136,7 @@ async function start() {
           published = content;
           history = nextHistory;
           version = digest(JSON.stringify(content)).toString('hex');
-          return send(res, 200, { version, history, changed: true, availableProgramCount: countAvailablePrograms(published) });
+          return send(res, 200, { version, history, changed: true, availableProgramCount: published.programs.length });
         } finally {
           writing = false;
         }

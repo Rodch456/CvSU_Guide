@@ -18,7 +18,7 @@ In **Admission steps → Admission Examination → Examination venue**, select I
 
 When the server first opens a published file from before program eligibility, it loads the supplied catalog and eligibility lists, preserves existing track descriptions where names match, and keeps any additional tracks with an empty eligible list until an admin assigns programs.
 
-**Change history** shows when each publish took place and which entries changed. It starts recording from the first publish after this feature is installed. The published content file also contains the history, so back it up to retain both.
+The published content file also contains the publication history. Back up this file to retain both.
 
 In **Campus trivia**, edit the facts shown in FAQs and publish the changes to send them to applicants. The campus attire and uniform guide is bundled with the applicant app.
 
